@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kioku 記憶</title>
+<meta name="claude:search" content="Kioku est une appli d'entraînement de la mémoire et de culture générale, installable et utilisable hors connexion. On y suit des cours par matière, un quiz quotidien de dix questions en répétition espacée, des tests de niveau, des dictées audio, une anecdote par jour et un calendrier des révisions. Style japonais épuré : papier washi, encre sumi, tampon vermillon, motifs traditionnels par matière.">
+<meta name="description" content="Entraîne ta mémoire et ta culture générale, hors connexion.">
+<meta name="theme-color" content="#f3ede0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a1917" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kioku">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <a href="#accueil" class="brand"><span class="hanko" aria-hidden="true">記憶</span><span>Kioku</span></a>
+  <a href="#reglages" class="gear" aria-label="Réglages">設定</a>
+</header>
+<main id="view" tabindex="-1"><p class="loading">Chargement…</p></main>
+<nav class="tabs" aria-label="Navigation">
+  <a href="#accueil" data-t="accueil"><b>今</b><span>Aujourd'hui</span></a>
+  <a href="#cours" data-t="cours"><b>学</b><span>Cours</span></a>
+  <a href="#dictees" data-t="dictees"><b>書</b><span>Dictées</span></a>
+  <a href="#calendrier" data-t="calendrier"><b>暦</b><span>Calendrier</span></a>
+  <a href="#savoir" data-t="savoir"><b>豆</b><span>Le saviez-vous</span></a>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="data/questions.js"></script>
+<script src="data/anecdotes.js"></script>
+<script src="data/lessons.js"></script>
+<script src="data/dictees.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
