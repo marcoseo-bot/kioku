@@ -1,5 +1,5 @@
 /* Service worker : met toute l'appli en cache pour qu'elle marche hors connexion. */
-const VERSION = "tanjobi-69032dd476";
+const VERSION = "tanjobi-4488d52ef5";
 const FILES = ["./", "app.js", "fonts/ShipporiMincho-600.woff2", "fonts/ZenKakuGothicNew-400.woff2", "fonts/ZenKakuGothicNew-700.woff2", "fonts/fonts.css", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "index.html", "manifest.webmanifest", "styles.css"];
 const NESTED = [].map(d => new URL(d + "/", self.registration.scope).pathname); // autres applis : elles ont leur propre service worker
 const MINE = VERSION.split("-")[0] + "-"; // les caches sont partagés par toutes les applis du site

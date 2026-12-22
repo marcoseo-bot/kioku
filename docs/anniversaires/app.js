@@ -38,7 +38,7 @@ function clean(p) {
   if (!p || typeof p.name !== "string" || !p.name.trim()) return null;
   const y = p.y || null;
   if (!validDate(p.d, p.m, y)) return null;
-  return { id: typeof p.id === "string" && p.id ? p.id : newId(), name: p.name.trim().slice(0, 80), d: p.d, m: p.m, y,
+  return { id: typeof p.id === "string" && p.id ? p.id : newId(), name: p.name.trim().slice(0, 80), nick: typeof p.nick === "string" ? p.nick.trim().slice(0, 40) : "", d: p.d, m: p.m, y,
     group: GROUPS.includes(p.group) ? p.group : "Autre", note: typeof p.note === "string" ? p.note.slice(0, 1000) : "",
     box: Number.isInteger(p.box) ? Math.max(0, Math.min(4, p.box)) : 0, sample: p.sample === true };
 }
@@ -56,15 +56,18 @@ function save() {
   catch (e) { toast("Impossible d'enregistrer sur cet appareil."); return false; }
 }
 const sorted = () => people.map(p => ({ p, n: next(p) })).sort((a, b) => a.n.left - b.n.left || a.p.name.localeCompare(b.p.name, "fr"));
-const same = (a, b) => plain(a.name) === plain(b.name) && a.d === b.d && a.m === b.m;
+const same = (a, b) => plain(a.name) === plain(b.name) && a.d === b.d && a.m === b.m && (!a.nick || !b.nick || plain(a.nick) === plain(b.nick));
+const short = p => p.nick || p.name; // lanternes et titres
+const full = p => p.name + (p.nick ? ` (${p.nick})` : ""); // là où deux homonymes doivent se distinguer
+/* Une sauvegarde remet à jour les personnes déjà connues (même identifiant) au lieu de les dédoubler. */
 function merge(list) {
-  let added = 0;
+  let added = 0, updated = 0;
   for (const p of list) {
-    if (people.some(q => same(p, q))) continue;
-    if (people.some(q => q.id === p.id)) p.id = newId();
-    people.push(p); added++;
+    const i = people.findIndex(q => q.id === p.id);
+    if (i >= 0) { if (JSON.stringify(people[i]) !== JSON.stringify(p)) { people[i] = p; updated++; } }
+    else if (!people.some(q => same(p, q))) { people.push(p); added++; }
   }
-  return added;
+  return { added, updated };
 }
 
 /* ---------- Lecture d'une liste collée ou d'un fichier de contacts ---------- */
@@ -113,7 +116,7 @@ function parseVcf(text) {
 const stamp = t => `${pad(t.y, 4)}${pad(t.m)}${pad(t.d)}`;
 const after = t => { const d = new Date(utc(t) + 864e5); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() }; };
 const rule = p => (p.m === 2 && p.d === 29 ? "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1" : "FREQ=YEARLY");
-const title = p => `Anniversaire de ${p.name}${p.y ? ` (${p.y})` : ""}`;
+const title = p => `Anniversaire de ${full(p)}${p.y ? ` (${p.y})` : ""}`;
 function gcal(p) {
   const t = next(p);
   return "https://calendar.google.com/calendar/render?" + new URLSearchParams({ action: "TEMPLATE", text: title(p), dates: `${stamp(t)}/${stamp(after(t))}`, recur: "RRULE:" + rule(p) });
@@ -156,14 +159,14 @@ const lamp = ({ p, n }) => {
   <path d="M36 17H84V29H36ZM36 135H84V146H36Z" fill="#120d2b"/><path d="M60 146V168M54 146V161M66 146V161" stroke="#ffd27a" stroke-width="2.4"/>
   <text x="60" y="${lit ? 100 : 92}" font-size="${lit ? 50 : n.left > 99 ? 40 : 48}" fill="${ink}">${lit ? "祝" : n.left}</text>
   ${lit ? "" : `<text x="60" y="113" font-size="16" fill="${ink}">jour${n.left > 1 ? "s" : ""}</text>`}</svg>
-  <strong>${esc(p.name)}</strong><span>${lit ? "Aujourd'hui" : dateText(p)}</span></button>`;
+  <strong>${esc(short(p))}</strong><span>${lit ? "Aujourd'hui" : dateText(p)}</span></button>`;
 };
-const row = ({ p, n }) => `<button class="who" data-do="edit" data-id="${esc(p.id)}"><b>${n.d}</b><span><strong>${esc(p.name)}</strong>
+const row = ({ p, n }) => `<button class="who" data-do="edit" data-id="${esc(p.id)}"><b>${n.d}</b><span><strong>${esc(full(p))}</strong>
   <small>${cap(weekday(n))}${n.age > 0 ? `, ${n.left ? "aura" : "a"} ${years(n.age)}` : ""}${p.sample ? ", exemple" : ""}</small>${p.note ? `<small>${esc(p.note)}</small>` : ""}</span>
-  <em class="${n.left <= 14 ? "near" : ""}">${leftText(n.left)}</em></button>`;
+  <em class="${n.left <= 14 ? "near" : ""}">${leftText(n.left)}<small>Modifier</small></em></button>`;
 function listHtml() {
   const q = plain(search.trim());
-  const l = sorted().filter(({ p }) => (!group || p.group === group) && (!q || plain(p.name + " " + p.note).includes(q)));
+  const l = sorted().filter(({ p }) => (!group || p.group === group) && (!q || plain(full(p) + " " + p.note).includes(q)));
   if (!l.length) return `<p class="soft">Personne ne correspond à cette recherche.</p>`;
   let last = "", h = "";
   for (const x of l) { const k = `${cap(MONTHS[x.n.m - 1])} ${x.n.y}`; if (k !== last) { h += `<h3 class="mon">${k}</h3>`; last = k; } h += row(x); }
@@ -179,9 +182,9 @@ const views = {
       <div class="row"><button class="main" data-do="add">Ajouter quelqu'un</button><a class="btn" style="color:#fff" href="#options">Importer une liste</a></div></div></div>
       <div class="wrap"><p class="soft">Tu veux d'abord voir ce que ça donne ? Les exemples s'effacent en un clic.</p>${samples}</div>`;
     const t = l.filter(x => x.n.left === 0), f = l[0];
-    const names = new Intl.ListFormat("fr").format(t.map(x => x.p.name));
-    const head = t.length ? `C'est l'anniversaire de ${esc(names)}` : `${esc(f.p.name)}, ${f.n.left === 1 ? "demain" : `dans ${f.n.left} jours`}`;
-    const aged = t.filter(x => x.n.age > 0).map(x => t.length > 1 ? `${x.p.name} a ${years(x.n.age)}` : years(x.n.age) + " aujourd'hui").join(", ");
+    const names = new Intl.ListFormat("fr").format(t.map(x => short(x.p)));
+    const head = t.length ? `C'est l'anniversaire de ${esc(names)}` : `${esc(short(f.p))}, ${f.n.left === 1 ? "demain" : `dans ${f.n.left} jours`}`;
+    const aged = t.filter(x => x.n.age > 0).map(x => t.length > 1 ? `${short(x.p)} a ${years(x.n.age)}` : years(x.n.age) + " aujourd'hui").join(", ");
     const sub = t.length ? esc(aged) : `${cap(weekday(f.n))} ${dateText(f.n)}${f.n.age > 0 ? `, pour ses ${years(f.n.age)}` : ""}`;
     return `<div class="sky"><div class="rope">${l.slice(0, 5).map(lamp).join("")}</div><div><h1>${head}</h1>${sub ? `<p>${sub}</p>` : ""}</div></div>
       <div class="wrap">${people.some(p => p.sample) ? `<div class="row" style="margin:0 0 18px"><span class="soft">Tu regardes des exemples.</span><button data-do="unsample">Effacer les exemples</button></div>` : ""}
@@ -194,7 +197,7 @@ const views = {
     return `<div class="wrap"><h1>L'année en un coup d'œil</h1><div class="year">${MONTHS.map((m, i) => {
       const l = people.filter(p => p.m === i + 1).sort((a, b) => a.d - b.d);
       return `<section class="${now.m === i + 1 ? "now" : ""}"><h2>${cap(m)}<span aria-hidden="true">${KANJI[i]}</span></h2>${l.map(p =>
-        `<button data-do="edit" data-id="${esc(p.id)}"><b>${p.d}</b>${esc(p.name)}</button>`).join("") || `<span class="soft">Personne</span>`}</section>`;
+        `<button data-do="edit" data-id="${esc(p.id)}"><b>${p.d}</b>${esc(full(p))}</button>`).join("") || `<span class="soft">Personne</span>`}</section>`;
     }).join("")}</div></div>`;
   },
   memoire() {
@@ -202,9 +205,9 @@ const views = {
     if (!quiz || !people.some(p => p.id === quiz.id)) quiz = ask();
     const q = quiz, p = people.find(x => x.id === q.id), known = people.filter(x => x.box >= 3).length;
     return `<div class="wrap quiz"><p class="soft">${known} date${known > 1 ? "s" : ""} bien retenue${known > 1 ? "s" : ""} sur ${people.length}</p>
-      <h1>${q.who ? `Qui fête son anniversaire le ${dateText(p)} ?` : `Quand est l'anniversaire de ${esc(p.name)} ?`}</h1>
+      <h1>${q.who ? `Qui fête son anniversaire le ${dateText(p)} ?` : `Quand est l'anniversaire de ${esc(full(p))} ?`}</h1>
       <div class="ans">${q.opts.map((o, i) => `<button data-do="ans" data-i="${i}" ${q.pick == null ? "" : "disabled"} class="${q.pick == null ? "" : i === q.good ? "good" : i === q.pick ? "bad" : ""}">${esc(o)}</button>`).join("")}</div>
-      ${q.pick == null ? "" : `<p role="status"><strong>${q.pick === q.good ? "Bien vu." : `C'est ${q.who ? esc(p.name) : `le ${dateText(p)}`}.`}</strong> ${q.pick === q.good ? "Cette date reviendra moins souvent." : "Cette date reviendra bientôt."}</p><button class="main" data-do="next">Question suivante</button>`}</div>`;
+      ${q.pick == null ? "" : `<p role="status"><strong>${q.pick === q.good ? "Bien vu." : `C'est ${q.who ? esc(full(p)) : `le ${dateText(p)}`}.`}</strong> ${q.pick === q.good ? "Cette date reviendra moins souvent." : "Cette date reviendra bientôt."}</p><button class="main" data-do="next">Question suivante</button>`}</div>`;
   },
   options() {
     return `<div class="wrap opts"><h1>Options</h1>
@@ -214,6 +217,7 @@ const views = {
       <p class="soft">${TRIAL ? "Indisponible dans cette version d'essai. " : ""}Sur iPhone, ouvre le fichier. Pour Google Agenda, importe-le depuis un ordinateur (Paramètres, puis Importer et exporter). Google peut remplacer ces rappels par ceux de ton agenda : vérifie ses notifications pour les événements sur la journée.</p></section>
     <section><h2>Importer une liste</h2><p>Une personne par ligne, avec ou sans l'année.</p>
       <textarea id="paste" rows="5" aria-label="Liste à importer" placeholder="Léa 12/03/1994&#10;Papa 3 juillet"></textarea>
+      <label for="pg">Groupe de ces personnes</label><select id="pg">${GROUPS.map(g => `<option>${g}</option>`).join("")}</select>
       <div class="row"><button class="main" data-do="paste">Importer la liste</button></div>
       <p>Ou choisis un fichier : tes contacts (.vcf) ou une sauvegarde Tanjobi (.json).</p>
       <input type="file" id="file" aria-label="Fichier à importer" accept=".vcf,.json,text/vcard,text/x-vcard,application/json"></section>
@@ -235,7 +239,7 @@ function ask(prev) {
   let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0;
   while (i < pool.length - 1 && (r -= w[i]) > 0) i++;
   const p = pool[i], right = dateText(p);
-  const others = [...new Set(people.filter(x => dateText(x) !== right && plain(x.name) !== plain(p.name)).map(x => x.name))];
+  const others = [...new Set(people.filter(x => dateText(x) !== right && full(x) !== full(p)).map(full))];
   const who = others.length >= 2 && Math.random() < 0.4;
   let wrong;
   if (who) wrong = shuffle(others).slice(0, 3);
@@ -244,7 +248,7 @@ function ask(prev) {
     while (set.size < 3) { const m = 1 + Math.floor(Math.random() * 12), t = dateText({ m, d: 1 + Math.floor(Math.random() * 28) }); if (t !== right) set.add(t); }
     wrong = [...set];
   }
-  const good = who ? p.name : right, opts = shuffle([good, ...wrong]);
+  const good = who ? full(p) : right, opts = shuffle([good, ...wrong]);
   return { id: p.id, who, opts, good: opts.indexOf(good), pick: null };
 }
 
@@ -263,8 +267,8 @@ function change(msg, fn) { // toute modification groupée peut être annulée
 let editing = null;
 function open(p) {
   editing = p ? p.id : null;
-  $("dlg-t").textContent = p ? p.name : "Ajouter un anniversaire";
-  $("f-name").value = p ? p.name : ""; $("f-day").value = p ? p.d : ""; $("f-month").value = p ? p.m : "";
+  $("dlg-t").textContent = p ? `Modifier ${short(p)}` : "Ajouter un anniversaire";
+  $("f-name").value = p ? p.name : ""; $("f-nick").value = p ? p.nick : ""; $("f-day").value = p ? p.d : ""; $("f-month").value = p ? p.m : "";
   $("f-year").value = p && p.y ? p.y : ""; $("f-group").value = p ? p.group : "Famille"; $("f-note").value = p ? p.note : "";
   $("f-err").textContent = ""; $("f-del").hidden = $("f-gcal").hidden = !p;
   if (p) $("f-gcal").href = gcal(p);
@@ -273,10 +277,11 @@ function open(p) {
 const plural = (n, s) => `${n} ${s}${n > 1 ? "s" : ""}`;
 function imported(list, bad = 0) {
   if (!list.length) return toast("Je n'ai trouvé aucun anniversaire à importer.");
-  let n = 0; const tail = bad ? `, ${plural(bad, "ligne")} non comprise${bad > 1 ? "s" : ""}` : "";
-  const before = structuredClone(people); n = merge(list);
+  const tail = bad ? `, ${plural(bad, "ligne")} non comprise${bad > 1 ? "s" : ""}` : "";
+  const before = structuredClone(people); const { added: n, updated: u } = merge(list);
   if (!save()) { people = before; return; }
-  render(); toast(n ? `${plural(n, "anniversaire")} ajouté${n > 1 ? "s" : ""}${tail}.` : `Déjà dans ta liste${tail}.`, n ? () => { people = before; save(); render(); } : null);
+  render(); const did = [n && `${plural(n, "anniversaire")} ajouté${n > 1 ? "s" : ""}`, u && `${u} mis à jour`].filter(Boolean).join(", ");
+  toast(`${did || "Déjà dans ta liste"}${tail}.`, did ? () => { people = before; save(); render(); } : null);
 }
 const acts = {
   add: () => open(null),
@@ -296,7 +301,7 @@ const acts = {
   next() { quiz = ask(quiz.id); render(); },
   ics: () => download("anniversaires.ics", "text/calendar", ics()),
   export: () => download("tanjobi-sauvegarde.json", "application/json", JSON.stringify({ app: "tanjobi", people }, null, 1)),
-  paste() { const { ok, bad } = parseText($("paste").value), left = bad.join("\n"); imported(ok, bad.length); if ($("paste")) $("paste").value = left; }
+  paste() { const { ok, bad } = parseText($("paste").value), left = bad.join("\n"), g = $("pg").value; ok.forEach(p => { p.group = g; }); imported(ok, bad.length); if ($("paste")) $("paste").value = left; }
 };
 document.addEventListener("click", e => { const b = e.target.closest("[data-do]"); if (b && !b.disabled) acts[b.dataset.do](b); else if (e.target === $("dlg") && !$("f-name").value) $("dlg").close(); });
 $("form").addEventListener("submit", e => {
@@ -305,10 +310,11 @@ $("form").addEventListener("submit", e => {
   const err = !name ? "Il manque le nom." : !d || !m ? "Il manque le jour ou le mois." : ys && !/^\d{4}$/.test(ys) ? "L'année doit avoir quatre chiffres." : !validDate(d, m, y) ? "Cette date n'existe pas, ou elle est dans le futur." : "";
   $("f-err").textContent = err; if (err) return;
   const old = people.find(x => x.id === editing);
-  const p = clean({ ...(old || {}), name, d, m, y, group: $("f-group").value, note: $("f-note").value.trim(), sample: false, box: old && old.d === d && old.m === m ? old.box : 0 });
+  const p = clean({ ...(old || {}), name, nick: $("f-nick").value, d, m, y, group: $("f-group").value, note: $("f-note").value.trim(), sample: false, box: old && old.d === d && old.m === m ? old.box : 0 });
   const before = people; people = old ? people.map(x => (x === old ? p : x)) : [...people, p];
   if (!save()) { people = before; return; }
-  $("dlg").close(); quiz = null; render(); toast(old ? "Modification enregistrée." : `${p.name} est dans ta liste.`);
+  $("dlg").close(); quiz = null; render(); const twin = people.some(x => x !== p && plain(full(x)) === plain(full(p)));
+  toast(twin ? `Tu as déjà quelqu'un du nom de ${full(p)}. Un surnom aidera à les distinguer.` : old ? "Modification enregistrée." : `${short(p)} est dans ta liste.`);
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 });
 document.addEventListener("input", e => {

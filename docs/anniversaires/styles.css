@@ -78,3 +78,4 @@ dialog::backdrop{background:#120d2bb0}
 [hidden]{display:none!important}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(78px + env(safe-area-inset-bottom));margin:auto;width:fit-content;max-width:calc(100% - 32px);z-index:9;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 16px;display:flex;gap:12px;align-items:center}
 #toast:empty{display:none}#toast button{color:inherit;border-color:currentColor;min-height:44px}
+.who em small{font-weight:400;text-decoration:underline}
