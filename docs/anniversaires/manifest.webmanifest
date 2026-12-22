@@ -1,0 +1,17 @@
+{
+  "name": "Tanjobi 誕生日 · Carnet d'anniversaires",
+  "short_name": "Tanjobi",
+  "description": "Retiens les anniversaires de tes proches, hors connexion.",
+  "lang": "fr",
+  "id": "./",
+  "start_url": "./#prochains",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#2a2350",
+  "theme_color": "#2a2350",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

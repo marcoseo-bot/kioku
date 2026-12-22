@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tanjobi 誕生日</title>
+<meta name="claude:search" content="Tanjobi est un carnet d'anniversaires installable et utilisable hors connexion. On y note les dates de ses proches, on voit les prochains anniversaires sous forme de lanternes japonaises avec le nombre de jours restants, on parcourt l'année mois par mois, on ajoute des idées cadeaux et on joue à un petit quiz pour retenir les dates.">
+<meta name="description" content="Retiens les anniversaires de tes proches, hors connexion.">
+<meta name="theme-color" content="#2a2350">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tanjobi">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <a href="#prochains" class="brand"><b>誕生日</b> Tanjobi</a>
+  <button class="add" data-do="add">Ajouter</button>
+</header>
+<main id="view" tabindex="-1"></main>
+<nav class="tabs" aria-label="Navigation">
+  <a href="#prochains"><b>祝</b>Prochains</a>
+  <a href="#annee"><b>年</b>Année</a>
+  <a href="#memoire"><b>覚</b>Retenir</a>
+  <a href="#options"><b>設</b>Options</a>
+</nav>
+<dialog id="dlg" aria-labelledby="dlg-t">
+  <form id="form" novalidate>
+    <h2 id="dlg-t">Ajouter un anniversaire</h2>
+    <label for="f-name">Prénom ou nom</label>
+    <input id="f-name" maxlength="80" autocomplete="off">
+    <div class="three">
+      <div><label for="f-day">Jour</label><select id="f-day"></select></div>
+      <div><label for="f-month">Mois</label><select id="f-month"></select></div>
+      <div><label for="f-year">Année</label><input id="f-year" inputmode="numeric" maxlength="4" placeholder="Facultatif" autocomplete="off"></div>
+    </div>
+    <label for="f-group">Groupe</label>
+    <select id="f-group"></select>
+    <label for="f-note">Idées cadeaux, notes</label>
+    <textarea id="f-note" rows="3" maxlength="1000"></textarea>
+    <p id="f-err" role="alert"></p>
+    <div class="row">
+      <button class="main">Enregistrer</button>
+      <button type="button" data-do="close">Fermer</button>
+      <button type="button" class="del" id="f-del" data-do="del">Supprimer</button>
+    </div>
+    <a id="f-gcal" target="_blank" rel="noopener">Ajouter à Google Agenda</a>
+  </form>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
